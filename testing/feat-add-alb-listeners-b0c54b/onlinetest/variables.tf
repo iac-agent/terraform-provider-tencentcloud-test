@@ -24,7 +24,11 @@ variable "load_balancer_id" {
 }
 
 variable "listener_protocol" {
-  description = "Listener protocol used by the `Protocol` filter of DescribeListeners: `HTTP` or `HTTPS`. It must match the protocol of at least one existing listener of var.load_balancer_id, otherwise the filtered query returns an empty list. Defaults to `HTTP`."
+  description = "Listener protocol used by the `Protocol` filter of DescribeListeners: `HTTP` or `HTTPS`. It must match the protocol of the existing listeners of var.load_balancer_id, otherwise the filtered query returns an empty list."
   type        = string
-  default     = "HTTP"
+
+  validation {
+    condition     = contains(["HTTP", "HTTPS"], var.listener_protocol)
+    error_message = "listener_protocol must be HTTP or HTTPS."
+  }
 }
