@@ -13,7 +13,7 @@ provider "tencentcloud" {
 #                                                       values (Required list(string))
 #   health_check_template_ids  list(string) Optional
 #   health_check_templates     list(object) Computed  -> create_time (string),
-#       health_check_codes (list(string)), health_check_healthy_threshold (number),
+#       health_check_codes (set(string)), health_check_healthy_threshold (number),
 #       health_check_host (string), health_check_http_version (string),
 #       health_check_interval (number), health_check_method (string),
 #       health_check_path (string), health_check_port (number),
@@ -97,7 +97,7 @@ output "template_numeric_params" {
 }
 
 output "template_codes" {
-  description = "Projection over the nested list attribute health_check_codes."
+  description = "Projection over the nested set attribute health_check_codes."
   value       = [for t in data.tencentcloud_alb_health_check_templates.all.health_check_templates : length(t.health_check_codes)]
 }
 
