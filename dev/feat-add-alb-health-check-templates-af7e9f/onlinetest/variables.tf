@@ -18,12 +18,12 @@ variable "secret_key" {
   sensitive   = true
 }
 
-variable "health_check_template_name" {
-  description = "Existing health check template name used to build the HealthCheckTemplateName filter, e.g. a template already present in the target account/region. Never hard-coded in the repo."
+variable "health_check_protocol_filter" {
+  description = "Value of the HealthCheckProtocol filter used by the protocol-filtered query: HTTP / HTTPS / TCP / GRPC / GRPCS. A protocol name is a fixed domain constant, so no template has to exist for the filter itself; the assertions require every returned template to carry this protocol."
   type        = string
-}
 
-variable "health_check_template_id" {
-  description = "Existing health check template id (format hct-xxxxxxxx) used for the HealthCheckTemplateIds exact-lookup case."
-  type        = string
+  validation {
+    condition     = contains(["HTTP", "HTTPS", "TCP", "GRPC", "GRPCS"], var.health_check_protocol_filter)
+    error_message = "health_check_protocol_filter must be one of HTTP, HTTPS, TCP, GRPC, GRPCS."
+  }
 }
