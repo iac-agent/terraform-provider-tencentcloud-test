@@ -1,5 +1,5 @@
 variable "region" {
-  description = "Tencent Cloud region used by the provider (the protection instance and the protected resource must both be addressable from it)."
+  description = "Tencent Cloud region used by the provider. The protection instance (protection_id) and the EIP created by this test must both live in this region."
   type        = string
   default     = "ap-guangzhou"
 }
@@ -19,11 +19,17 @@ variable "secret_key" {
 }
 
 variable "protection_id" {
-  description = "ID of an existing Anti-DDoS protection instance (format bgp-xxxxxxxx) that the resource is bound to. Must be owned by the executing credentials and must still have a free protection slot; the test only appends the binding below and removes it again on destroy."
+  description = "ID of the Anti-DDoS protection instance the resource is bound to (format bgp-xxxxxxxx). It must be owned by the executing credentials, live in var.region and still have a free protection slot. The test only appends this one binding and removes it again on destroy — the instance itself is never modified or deleted."
   type        = string
 }
 
-variable "protected_resource" {
-  description = "Six-part qcs:: identifier of the cloud resource to be protected, e.g. EIP `qcs::cvm:ap-guangzhou:uin/100000000001:eip/eip-xxxxxxxx`, CVM `qcs::cvm:ap-guangzhou:uin/100000000001:instance/ins-xxxxxxxx`, CLB `qcs::clb:ap-guangzhou:uin/100000000001:clb/lb-xxxxxxxx`, WAF `qcs::waf:ap-guangzhou:uin/100000000001:waf/waf-xxxxxxxx`. Must belong to the executing credentials and must not already be protected by another protection instance unless conflict_strategy is FORCE."
+variable "name_prefix" {
+  description = "Prefix of the name of the EIP created by this test as the protected resource, e.g. `antiddos-tfagentflow`. A fixed `-tfagentflow` suffix is appended so the EIP can never collide with an existing one. The EIP is released on destroy."
   type        = string
+}
+
+variable "owner_uin" {
+  description = "OwnerUin of the main account, used in the six-part qcs:: identifier of the protected EIP. Leave empty to use the OwnerUin of the execution credentials (data.tencentcloud_user_info)."
+  type        = string
+  default     = null
 }
