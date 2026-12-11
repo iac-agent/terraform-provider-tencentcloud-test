@@ -3,14 +3,14 @@
 # antiddos 2025-09-03).
 #
 # No override_resource / mock values are used: every run applies against the
-# real cloud API and the assertions check the actual DescribeProtections
-# read-back (resource id = ProtectionId returned by CreateProtection, name,
-# protection_level and tags). terraform test destroys the two protection
-# instances and the helper tag at the end of the run, so nothing is left
-# behind; no pre-existing resource is referenced.
+# real cloud API and the assertions check the actual DescribeProtections read
+# back (state id = ProtectionId returned by CreateProtection, name,
+# protection_level, tags). `terraform test` destroys the two protection
+# instances and the helper tag at the end of the run, so nothing is left behind;
+# no pre-existing resource is referenced.
 
-# Minimal configuration: only the Required attribute `name`, the Optional
-# protection_level and tags stay unset.
+# Create + Read, minimal configuration: only the Required attribute `name`; the
+# Optional protection_level and tags stay unset.
 run "create_basic_protection" {
   command = apply
 
@@ -35,9 +35,9 @@ run "create_basic_protection" {
   }
 }
 
-# Full configuration: name + protection_level + one tag entry. The tag pair is
-# created first through tencentcloud_tag because the protection API requires
-# the tag to exist in the tag console.
+# Create + Read, full configuration: name + protection_level + one tag entry.
+# The tag pair is created first through tencentcloud_tag because CreateProtection
+# only accepts tags that already exist in the tag console.
 run "create_tagged_protection" {
   command = apply
 
@@ -53,19 +53,18 @@ run "create_tagged_protection" {
 
   assert {
     condition     = tencentcloud_antiddos_protection.tagged.protection_level == var.protection_level
-    error_message = "protection_level should be the configured level read back from DescribeProtections"
+    error_message = "protection_level should be the configured level"
   }
 
   assert {
-    condition     = length(tencentcloud_antiddos_protection.tagged.tags) == 1 && tencentcloud_antiddos_protection.tagged.tags[0].tag_key == "owner" && tencentcloud_antiddos_protection.tagged.tags[0].tag_value == var.protection_tag_value
-    error_message = "tags should hold the single `owner` tag entry read back from DescribeProtections"
+    condition     = length(tencentcloud_antiddos_protection.tagged.tags) == 1 && tencentcloud_antiddos_protection.tagged.tags[0].tag_key == var.protection_tag_key && tencentcloud_antiddos_protection.tagged.tags[0].tag_value == var.protection_tag_value
+    error_message = "tags should hold the single configured tag entry read back from DescribeProtections"
   }
 }
 
-# `name` is the only attribute covered by ModifyProtection (in-place update);
+# Update: `name` is the only attribute covered by ModifyProtection (in-place);
 # protection_level and tags are RequiresReplace. Renaming both instances must
-# therefore keep the same protection instance ids and preserve the other
-# attributes.
+# therefore keep the same ProtectionIds and preserve the other attributes.
 run "rename_protections" {
   command = apply
 
@@ -74,12 +73,12 @@ run "rename_protections" {
   }
 
   assert {
-    condition     = tencentcloud_antiddos_protection.basic.name == "${var.protection_name_prefix}-basic"
+    condition     = tencentcloud_antiddos_protection.basic.name == "${var.protection_name_prefix}-renamed-basic"
     error_message = "the basic protection instance name should be updated through ModifyProtection and read back from the cloud"
   }
 
   assert {
-    condition     = tencentcloud_antiddos_protection.tagged.name == "${var.protection_name_prefix}-tagged"
+    condition     = tencentcloud_antiddos_protection.tagged.name == "${var.protection_name_prefix}-renamed-tagged"
     error_message = "the tagged protection instance name should be updated through ModifyProtection and read back from the cloud"
   }
 
@@ -96,6 +95,11 @@ run "rename_protections" {
   assert {
     condition     = length(tencentcloud_antiddos_protection.tagged.tags) == 1 && tencentcloud_antiddos_protection.tagged.tags[0].tag_value == var.protection_tag_value
     error_message = "tags should be preserved across the in-place rename"
+  }
+
+  assert {
+    condition     = tencentcloud_antiddos_protection.basic.protection_level == null && tencentcloud_antiddos_protection.basic.tags == null
+    error_message = "the unset Optional attributes of the basic instance should stay null after the rename"
   }
 
   assert {

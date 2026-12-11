@@ -6,24 +6,23 @@ provider "tencentcloud" {
 
 # Online test for the tencentcloud_antiddos_protection resource
 # (CreateProtection / DescribeProtections / ModifyProtection / DeleteProtection,
-# antiddos 2025-09-03). The resource id is the ProtectionId returned by
+# antiddos 2025-09-03). The state id is the ProtectionId returned by
 # CreateProtection and every attribute is read back through DescribeProtections.
 #
-# Two protection instances are created:
-#   - .basic  only the Required attribute `name`; protection_level and tags
-#             stay unset, so the Optional attributes are exercised as absent.
-#   - .tagged name + protection_level + one tag entry (every writable
-#             attribute).
+# Two protection instances are created by this test only:
+#   - .basic  only the Required attribute `name`; protection_level and tags stay
+#             unset, so the Optional attributes are exercised as absent.
+#   - .tagged name + protection_level + one tag entry (every writable attribute).
 #
-# The `tags` argument requires the tag pair to exist in the tag console first,
-# so tencentcloud_tag.owner creates it and is destroyed right after the
+# `tags` requires the tag pair to exist in the tag console first, so
+# tencentcloud_tag.owner creates it and is destroyed together with the
 # protection instances (destroy order follows depends_on).
 #
-# terraform test destroys everything it created at the end of the run, and no
-# pre-existing resource is referenced or modified.
+# `terraform test` destroys everything it created at the end of the run. No
+# pre-existing resource is referenced, modified or deleted.
 
 resource "tencentcloud_tag" "owner" {
-  tag_key   = "owner"
+  tag_key   = var.protection_tag_key
   tag_value = var.protection_tag_value
 }
 
@@ -37,7 +36,7 @@ resource "tencentcloud_antiddos_protection" "tagged" {
 
   tags = [
     {
-      tag_key   = "owner"
+      tag_key   = var.protection_tag_key
       tag_value = var.protection_tag_value
     },
   ]
