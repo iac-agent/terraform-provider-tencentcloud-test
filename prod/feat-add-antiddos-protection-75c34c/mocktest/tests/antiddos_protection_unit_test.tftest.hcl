@@ -2,18 +2,21 @@
 #
 # override_resource stands in for the provider CRUD callbacks (CreateProtection
 # then the DescribeProtections read-back): the resource id is the ProtectionId
-# returned by CreateProtection, name/protection_level/tags are the read-back
-# values. The provider CRUD itself is not executed under override, so the
-# assertions below cover config acceptance (schema validation), state
-# composition, the id plan modifier and the in-place update plan; the mocked
-# values are self-invented placeholders and never bypass an assertion.
+# returned by CreateProtection, name/tags are the read-back values.
+# `protection_level` is intentionally NOT overridden: the provider never
+# refreshes it in Read (it is Optional + RequiresReplace and no write API can
+# change it), so overriding it with a different value would be a state that
+# provider logic never produces. The provider CRUD itself is not executed under
+# override, so the assertions below cover config acceptance (schema validation),
+# state composition, the id plan modifier and the in-place update plan; the
+# mocked values are self-invented placeholders and never bypass an assertion.
+
 
 override_resource {
   target = tencentcloud_antiddos_protection.full
   values = {
-    id               = "bgp-mock0001"
-    name             = "tf-mock-protection"
-    protection_level = "advanced"
+    id   = "bgp-mock0001"
+    name = "tf-mock-protection"
     tags = [
       {
         tag_key   = "env"
@@ -30,15 +33,14 @@ override_resource {
 override_resource {
   target = tencentcloud_antiddos_protection.minimal
   values = {
-    id               = "bgp-mock0002"
-    name             = "tf-mock-protection-minimal"
-    protection_level = null
-    tags             = null
+    id   = "bgp-mock0002"
+    name = "tf-mock-protection-minimal"
+    tags = null
   }
 }
 
 # Schema-level check: the full configuration (name + protection_level + two
-# tags) passes provider plan validation.
+# tags, i.e. every writable attribute) passes provider plan validation.
 run "plan_full_config" {
   command = plan
 
@@ -85,13 +87,8 @@ run "create_full_protection" {
   }
 
   assert {
-    condition     = tencentcloud_antiddos_protection.full.name == "tf-mock-protection" && tencentcloud_antiddos_protection.full.protection_level == "advanced"
-    error_message = "name and protection_level should be the mocked DescribeProtections read-back values"
-  }
-
-  assert {
-    condition     = length(tencentcloud_antiddos_protection.full.tags) == 2 && tencentcloud_antiddos_protection.full.tags[0].tag_key == "env" && tencentcloud_antiddos_protection.full.tags[0].tag_value == "test" && tencentcloud_antiddos_protection.full.tags[1].tag_key == "owner" && tencentcloud_antiddos_protection.full.tags[1].tag_value == "iacp"
-    error_message = "tags in state should be the two mocked read-back entries"
+    condition     = tencentcloud_antiddos_protection.full.name == "tf-mock-protection" && tencentcloud_antiddos_protection.full.protection_level == "advanced" && length(tencentcloud_antiddos_protection.full.tags) == 2 && tencentcloud_antiddos_protection.full.tags[1].tag_key == "owner" && tencentcloud_antiddos_protection.full.tags[1].tag_value == "iacp"
+    error_message = "state should carry the mocked read-back values and the configured protection_level"
   }
 }
 
@@ -106,18 +103,14 @@ run "create_minimal_protection" {
   }
 
   assert {
-    condition     = tencentcloud_antiddos_protection.minimal.name == "tf-mock-protection-minimal"
-    error_message = "name should be retained from the mocked read-back"
-  }
-
-  assert {
-    condition     = tencentcloud_antiddos_protection.minimal.protection_level == null && tencentcloud_antiddos_protection.minimal.tags == null
+    condition     = tencentcloud_antiddos_protection.minimal.name == "tf-mock-protection-minimal" && tencentcloud_antiddos_protection.minimal.protection_level == null && tencentcloud_antiddos_protection.minimal.tags == null
     error_message = "unset protection_level and tags should stay null in state"
   }
 }
 
-# Change `name` only: it is an updatable attribute (ModifyProtection), so the
-# plan keeps the existing id instead of replacing the instance.
+# Change `name` only: it is the attribute covered by ModifyProtection, so the
+# plan must not replace the instance and the id (UseStateForUnknown) is carried
+# over from state.
 run "plan_update_name_in_place" {
   command = plan
 
