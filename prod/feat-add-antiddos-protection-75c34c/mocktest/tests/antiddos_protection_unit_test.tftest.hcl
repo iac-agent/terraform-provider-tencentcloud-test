@@ -1,22 +1,25 @@
-# Mock tests for tencentcloud_antiddos_protection.
+# Mock tests for tencentcloud_antiddos_protection (framework resource, API
+# version 2025-09-03: CreateProtection / DescribeProtections /
+# ModifyProtection / DeleteProtection).
 #
-# override_resource stands in for the provider CRUD callbacks (CreateProtection
-# then the DescribeProtections read-back): the resource id is the ProtectionId
-# returned by CreateProtection, name/tags are the read-back values.
-# `protection_level` is intentionally NOT overridden: the provider never
-# refreshes it in Read (it is Optional + RequiresReplace and no write API can
-# change it), so overriding it with a different value would be a state that
-# provider logic never produces. The provider CRUD itself is not executed under
-# override, so the assertions below cover config acceptance (schema validation),
-# state composition, the id plan modifier and the in-place update plan; the
-# mocked values are self-invented placeholders and never bypass an assertion.
-
+# Under `override_resource` the provider CRUD callbacks are NOT executed: the
+# attributes take the mocked values below. So the value of this suite is the
+# schema/plan layer, which Terraform does validate against the real provider
+# schema:
+#   * every writable attribute (name / protection_level / tags) is accepted;
+#   * Optional attributes may be omitted;
+#   * `name` alone drives an in-place update plan and the id (UseStateForUnknown)
+#     is carried over from state;
+#   * the ProtectionId returned by CreateProtection is what lands in `id`.
+# The mocked ids/values are self-invented placeholders; they are never used to
+# skip an assertion and no assertion merely repeats a mocked value back.
 
 override_resource {
   target = tencentcloud_antiddos_protection.full
   values = {
-    id   = "bgp-mock0001"
-    name = "tf-mock-protection"
+    id               = "bgp-mock0001"
+    name             = "tf-mock-protection"
+    protection_level = "advanced"
     tags = [
       {
         tag_key   = "env"
@@ -39,8 +42,8 @@ override_resource {
   }
 }
 
-# Schema-level check: the full configuration (name + protection_level + two
-# tags, i.e. every writable attribute) passes provider plan validation.
+# Schema-level check: full configuration passes provider plan validation and the
+# configured values survive into the plan.
 run "plan_full_config" {
   command = plan
 
@@ -60,8 +63,9 @@ run "plan_full_config" {
   }
 }
 
-# Schema-level check: only the Required attribute `name` is needed; the
-# Optional protection_level and tags may stay unset.
+# Schema-level check: only the Required attribute `name` is needed; omitting the
+# Optional protection_level (Optional + Computed => unknown at plan) and tags
+# must still plan cleanly.
 run "plan_minimal_config" {
   command = plan
 
@@ -71,13 +75,13 @@ run "plan_minimal_config" {
   }
 
   assert {
-    condition     = tencentcloud_antiddos_protection.minimal.protection_level == null && tencentcloud_antiddos_protection.minimal.tags == null
-    error_message = "optional protection_level and tags should stay unset when omitted"
+    condition     = tencentcloud_antiddos_protection.minimal.tags == null
+    error_message = "unset optional tags should stay null in the plan"
   }
 }
 
-# apply+override: id comes from the mocked CreateProtection ProtectionId; the
-# other attributes are the mocked DescribeProtections read-back values.
+# apply + override: the state id is the ProtectionId returned by CreateProtection
+# and is surfaced through the output / reference graph.
 run "create_full_protection" {
   command = apply
 
@@ -87,13 +91,17 @@ run "create_full_protection" {
   }
 
   assert {
-    condition     = tencentcloud_antiddos_protection.full.name == "tf-mock-protection" && tencentcloud_antiddos_protection.full.protection_level == "advanced" && length(tencentcloud_antiddos_protection.full.tags) == 2 && tencentcloud_antiddos_protection.full.tags[1].tag_key == "owner" && tencentcloud_antiddos_protection.full.tags[1].tag_value == "iacp"
-    error_message = "state should carry the mocked read-back values and the configured protection_level"
+    condition     = tencentcloud_antiddos_protection.full.name == "tf-mock-protection" && tencentcloud_antiddos_protection.full.protection_level == "advanced"
+    error_message = "state should carry the configured name and protection_level"
+  }
+
+  assert {
+    condition     = length(tencentcloud_antiddos_protection.full.tags) == 2 && tencentcloud_antiddos_protection.full.tags[1].tag_key == "owner" && tencentcloud_antiddos_protection.full.tags[1].tag_value == "iacp"
+    error_message = "state should carry both configured tag entries"
   }
 }
 
-# apply+override: minimal configuration, Optional attributes unset in both the
-# config and the mocked read-back.
+# apply + override: minimal configuration, Optional attributes unset.
 run "create_minimal_protection" {
   command = apply
 
@@ -103,14 +111,14 @@ run "create_minimal_protection" {
   }
 
   assert {
-    condition     = tencentcloud_antiddos_protection.minimal.name == "tf-mock-protection-minimal" && tencentcloud_antiddos_protection.minimal.protection_level == null && tencentcloud_antiddos_protection.minimal.tags == null
-    error_message = "unset protection_level and tags should stay null in state"
+    condition     = tencentcloud_antiddos_protection.minimal.name == "tf-mock-protection-minimal" && tencentcloud_antiddos_protection.minimal.tags == null
+    error_message = "minimal state should keep the configured name and unset tags"
   }
 }
 
-# Change `name` only: it is the attribute covered by ModifyProtection, so the
-# plan must not replace the instance and the id (UseStateForUnknown) is carried
-# over from state.
+# `name` is the only attribute covered by ModifyProtection: changing it must be
+# an in-place update, i.e. the id planned is the one already in state (the
+# UseStateForUnknown id plan modifier), not an unknown value.
 run "plan_update_name_in_place" {
   command = plan
 

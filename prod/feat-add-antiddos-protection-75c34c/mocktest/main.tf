@@ -8,6 +8,12 @@ provider "tencentcloud" {
 # (CreateProtection / ModifyProtection / DeleteProtection, read back via
 # DescribeProtections). Its state id is the ProtectionId returned by
 # CreateProtection.
+#
+# Schema (authoritative data for api 2025-09-03):
+#   id               computed
+#   name             required, updatable in place (ModifyProtection)
+#   protection_level optional + computed, force new (RequiresReplace)
+#   tags             optional list of { tag_key, tag_value }, force new
 
 # Full configuration: name + protection_level + tags (two entries), i.e. every
 # writable attribute of the resource.
@@ -21,7 +27,7 @@ resource "tencentcloud_antiddos_protection" "full" {
       tag_value = "test"
     },
     {
-      tag_key   = "owner",
+      tag_key   = "owner"
       tag_value = "iacp",
     },
   ]
