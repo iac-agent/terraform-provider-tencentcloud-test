@@ -19,22 +19,21 @@ variable "secret_key" {
 }
 
 variable "protection_name_prefix" {
-  description = "Prefix of the Anti-DDoS protection instance names created by the online test. The test creates '<prefix>-basic' (only the required attribute) and '<prefix>-tagged' (every writable attribute), then renames both to '<prefix>-renamed-basic' / '<prefix>-renamed-tagged' to cover ModifyProtection (e.g. tfagentflow-4725 gives tfagentflow-4725-basic). Protection instance names must be unique within the main account, so keep the prefix unique per execution."
+  description = "Prefix of the Anti-DDoS protection instance name created by this test (e.g. `tfagentflow-antiddos`). A fixed `-tfagentflow` suffix is appended, and the second run block appends `-renamed` in front of it to exercise ModifyProtection. The resulting names must be unique within the main account, so keep the prefix unique per execution."
   type        = string
 }
 
 variable "protection_level" {
-  description = "Protection level of the fully configured protection instance: `advanced` (enhanced protection) or `ultimate` (premium protection, only usable when the current main account has already subscribed to an extension pack). The minimal instance leaves the attribute unset."
+  description = "Protection level of the protection instance created by this test: `advanced` (enhanced protection) or `ultimate` (premium protection, only accepted when the current main account has already subscribed to an extension pack). It is RequiresReplace, so it is only set once by the test."
   type        = string
 }
 
 variable "protection_tag_key" {
-  description = "Tag key attached to the fully configured protection instance. The pair (key + protection_tag_value) is created by this test through tencentcloud_tag before it is passed to CreateProtection, and is deleted again on destroy."
+  description = "Tag key of the single tag entry passed to CreateProtection. The pair (protection_tag_key + protection_tag_value) is created by this test through tencentcloud_tag and deleted again on destroy, so the key may be a common one such as `env`."
   type        = string
-  default     = "owner"
 }
 
 variable "protection_tag_value" {
-  description = "Tag value attached to the fully configured protection instance (paired with protection_tag_key). Use a value that is not used by other resources in the account yet (e.g. tfagentflow-tag-4725)."
+  description = "Tag value of the single tag entry passed to CreateProtection. Together with protection_tag_key it must not exist yet in the account (the test creates it), e.g. `tfagentflow-4725`. It is also RequiresReplace, so it is only set once by the test."
   type        = string
 }

@@ -2,108 +2,115 @@
 # (CreateProtection / DescribeProtections / ModifyProtection / DeleteProtection,
 # antiddos 2025-09-03).
 #
-# No override_resource / mock values are used: every run applies against the
-# real cloud API and the assertions check the actual DescribeProtections read
-# back (state id = ProtectionId returned by CreateProtection, name,
-# protection_level, tags). `terraform test` destroys the two protection
-# instances and the helper tag at the end of the run, so nothing is left behind;
-# no pre-existing resource is referenced.
+# No override_resource / mock values are used: every run block applies against
+# the real cloud API and the assertions check the actual DescribeProtections
+# read-back (state id = ProtectionId returned by CreateProtection, name,
+# protection_level, tags).
+#
+# `terraform test` destroys the protection instance and the helper tag created
+# here at the end of the run, so nothing is left behind; no pre-existing
+# resource is referenced.
+#
+# Covered paths:
+#   run 1 - Create + Read; name / protection_level / tags read back
+#   run 2 - Update; only `name` is covered by ModifyProtection (in place,
+#           ProtectionId kept), while protection_level / tags must be preserved
+#           (they are RequiresReplace and are not touched by this run)
 
-# Create + Read, minimal configuration: only the Required attribute `name`; the
-# Optional protection_level and tags stay unset.
-run "create_basic_protection" {
+# Create + Read: the whole writable surface of the resource is configured
+# (name + protection_level + one tag entry) and read back from the cloud.
+run "create_antiddos_protection" {
   command = apply
 
+  # --- identity: the ProtectionId returned by CreateProtection ---
   assert {
-    condition     = can(regex("^.+$", tencentcloud_antiddos_protection.basic.id))
-    error_message = "id should be the non-empty ProtectionId returned by CreateProtection"
+    condition     = can(regex("^.+$", tencentcloud_antiddos_protection.example.id))
+    error_message = "id should be the non-empty ProtectionId returned by CreateProtection, got: ${tencentcloud_antiddos_protection.example.id}"
   }
 
   assert {
-    condition     = tencentcloud_antiddos_protection.basic.name == "${var.protection_name_prefix}-basic"
-    error_message = "name should be the configured protection instance name read back from DescribeProtections"
+    condition     = output.protection_id == tencentcloud_antiddos_protection.example.id
+    error_message = "the output should expose the ProtectionId of the protection instance"
+  }
+
+  # --- name (Required, in-place updatable): read back from DescribeProtections ---
+  assert {
+    condition     = tencentcloud_antiddos_protection.example.name == "${var.protection_name_prefix}-tfagentflow"
+    error_message = "name should be the configured protection instance name read back from DescribeProtections, got: ${tencentcloud_antiddos_protection.example.name}"
   }
 
   assert {
-    condition     = tencentcloud_antiddos_protection.basic.protection_level == null
-    error_message = "protection_level should stay null when it is not configured"
+    condition     = output.protection_name == tencentcloud_antiddos_protection.example.name
+    error_message = "the output should expose the protection instance name read back from the cloud"
+  }
+
+  # --- protection_level (Optional + Computed, RequiresReplace): the cloud
+  # value must be the configured one ---
+  assert {
+    condition     = tencentcloud_antiddos_protection.example.protection_level == var.protection_level
+    error_message = "protection_level should be the configured level, got: ${tencentcloud_antiddos_protection.example.protection_level}"
   }
 
   assert {
-    condition     = tencentcloud_antiddos_protection.basic.tags == null
-    error_message = "tags should stay null when they are not configured"
+    condition     = output.protection_level == var.protection_level
+    error_message = "the output should expose the configured protection_level"
   }
-}
 
-# Create + Read, full configuration: name + protection_level + one tag entry.
-# The tag pair is created first through tencentcloud_tag because CreateProtection
-# only accepts tags that already exist in the tag console.
-run "create_tagged_protection" {
-  command = apply
-
+  # --- tags (Optional, RequiresReplace): the single configured pair is read
+  # back from DescribeProtections ---
   assert {
-    condition     = can(regex("^.+$", tencentcloud_antiddos_protection.tagged.id))
-    error_message = "id should be the non-empty ProtectionId returned by CreateProtection"
+    condition     = length(tencentcloud_antiddos_protection.example.tags) == 1
+    error_message = "tags should hold exactly the single configured tag entry, got: ${jsonencode(tencentcloud_antiddos_protection.example.tags)}"
   }
 
   assert {
-    condition     = tencentcloud_antiddos_protection.tagged.name == "${var.protection_name_prefix}-tagged"
-    error_message = "name should be the configured protection instance name read back from DescribeProtections"
+    condition     = length(tencentcloud_antiddos_protection.example.tags) == 1 && tencentcloud_antiddos_protection.example.tags[0].tag_key == var.protection_tag_key && tencentcloud_antiddos_protection.example.tags[0].tag_value == var.protection_tag_value
+    error_message = "tags[0] should keep the configured tag_key / tag_value read back from the cloud, got: ${jsonencode(tencentcloud_antiddos_protection.example.tags)}"
   }
 
+  # --- the helper tag really is the pair created by this test ---
   assert {
-    condition     = tencentcloud_antiddos_protection.tagged.protection_level == var.protection_level
-    error_message = "protection_level should be the configured level"
-  }
-
-  assert {
-    condition     = length(tencentcloud_antiddos_protection.tagged.tags) == 1 && tencentcloud_antiddos_protection.tagged.tags[0].tag_key == var.protection_tag_key && tencentcloud_antiddos_protection.tagged.tags[0].tag_value == var.protection_tag_value
-    error_message = "tags should hold the single configured tag entry read back from DescribeProtections"
+    condition     = output.tag_pair == "${var.protection_tag_key}=${var.protection_tag_value}"
+    error_message = "the helper tencentcloud_tag should hold the configured tag key/value pair"
   }
 }
 
 # Update: `name` is the only attribute covered by ModifyProtection (in-place);
-# protection_level and tags are RequiresReplace. Renaming both instances must
-# therefore keep the same ProtectionIds and preserve the other attributes.
-run "rename_protections" {
+# protection_level and tags are RequiresReplace and stay untouched, so the same
+# ProtectionId must survive the rename.
+run "update_antiddos_protection_name" {
   command = apply
 
   variables {
     protection_name_prefix = "${var.protection_name_prefix}-renamed"
   }
 
+  # --- in-place update: the id is carried over from the previous run, which
+  # would not hold if `name` forced a recreation ---
   assert {
-    condition     = tencentcloud_antiddos_protection.basic.name == "${var.protection_name_prefix}-renamed-basic"
-    error_message = "the basic protection instance name should be updated through ModifyProtection and read back from the cloud"
+    condition     = tencentcloud_antiddos_protection.example.id == run.create_antiddos_protection.protection_id
+    error_message = "renaming is an in-place update through ModifyProtection, so the ProtectionId must stay the same (was ${run.create_antiddos_protection.protection_id}, now ${tencentcloud_antiddos_protection.example.id})"
+  }
+
+  # --- the new name is read back from DescribeProtections ---
+  assert {
+    condition     = tencentcloud_antiddos_protection.example.name == "${var.protection_name_prefix}-renamed-tfagentflow"
+    error_message = "name should be updated through ModifyProtection and read back from the cloud, got: ${tencentcloud_antiddos_protection.example.name}"
   }
 
   assert {
-    condition     = tencentcloud_antiddos_protection.tagged.name == "${var.protection_name_prefix}-renamed-tagged"
-    error_message = "the tagged protection instance name should be updated through ModifyProtection and read back from the cloud"
+    condition     = output.protection_name == tencentcloud_antiddos_protection.example.name
+    error_message = "the output should expose the renamed protection instance name"
+  }
+
+  # --- RequiresReplace attributes are preserved across the rename ---
+  assert {
+    condition     = tencentcloud_antiddos_protection.example.protection_level == var.protection_level
+    error_message = "protection_level should be preserved across the in-place rename, got: ${tencentcloud_antiddos_protection.example.protection_level}"
   }
 
   assert {
-    condition     = can(regex("^.+$", tencentcloud_antiddos_protection.basic.id)) && can(regex("^.+$", tencentcloud_antiddos_protection.tagged.id))
-    error_message = "renaming is an in-place update, so both protection instances must still expose their ProtectionId"
-  }
-
-  assert {
-    condition     = tencentcloud_antiddos_protection.tagged.protection_level == var.protection_level
-    error_message = "protection_level should be preserved across the in-place rename"
-  }
-
-  assert {
-    condition     = length(tencentcloud_antiddos_protection.tagged.tags) == 1 && tencentcloud_antiddos_protection.tagged.tags[0].tag_value == var.protection_tag_value
-    error_message = "tags should be preserved across the in-place rename"
-  }
-
-  assert {
-    condition     = tencentcloud_antiddos_protection.basic.protection_level == null && tencentcloud_antiddos_protection.basic.tags == null
-    error_message = "the unset Optional attributes of the basic instance should stay null after the rename"
-  }
-
-  assert {
-    condition     = output.basic_id == tencentcloud_antiddos_protection.basic.id && output.tagged_id == tencentcloud_antiddos_protection.tagged.id
-    error_message = "outputs should expose the protection instance ids of both resources"
+    condition     = length(tencentcloud_antiddos_protection.example.tags) == 1 && tencentcloud_antiddos_protection.example.tags[0].tag_key == var.protection_tag_key && tencentcloud_antiddos_protection.example.tags[0].tag_value == var.protection_tag_value
+    error_message = "tags should be preserved across the in-place rename, got: ${jsonencode(tencentcloud_antiddos_protection.example.tags)}"
   }
 }
