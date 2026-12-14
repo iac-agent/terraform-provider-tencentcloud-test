@@ -5,12 +5,12 @@ provider "tencentcloud" {
 }
 
 # Public ALB covering the optional settings accepted by CreateLoadBalancer
-# (name / address_ip_version / internet_address_type / delete_protection /
-# tags) and the in-place attributes driven by ModifyLoadBalancerAttributes
-# (load_balancer_name, deletion_protection) and
-# SetLoadBalancerSecurityGroups (security_group_ids).
-# Mock tests never call the real cloud API: every write API is mocked through
-# override_resource in tests/*.tftest.hcl.
+# (load_balancer_name / address_ip_version / internet_address_type /
+# deletion_protection / tags / security_group_ids) and the in-place attributes
+# driven by ModifyLoadBalancerAttributes (load_balancer_name,
+# deletion_protection) and SetLoadBalancerSecurityGroups (security_group_ids).
+# Mock tests never call the real cloud API: the values persisted after apply are
+# replaced by override_resource in tests/*.tftest.hcl.
 resource "tencentcloud_alb_load_balancer" "internet" {
   address_type = var.internet_address_type
   vpc_id       = "vpc-mock0001"
@@ -47,9 +47,11 @@ resource "tencentcloud_alb_load_balancer" "internet" {
   }
 }
 
-# Private ALB: only the required create arguments plus the modification
+# Private ALB: only the Required create arguments plus the modification
 # protection block (applied right after creation through
-# ModifyLoadBalancerModificationProtection).
+# ModifyLoadBalancerModificationProtection). Every other Optional attribute is
+# left unset, so the schema-level plan run proves that omitting them is
+# accepted.
 resource "tencentcloud_alb_load_balancer" "intranet" {
   address_type = "Intranet"
   vpc_id       = "vpc-mock0002"
