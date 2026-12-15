@@ -27,11 +27,11 @@ variable "zone_id" {
 }
 
 variable "gateway_name_prefix" {
-  description = "Prefix of the multi-path gateway name created by this case to be queried back through tencentcloud_teo_multi_path_gateways_1215. A unique timestamp suffix is appended automatically. EdgeOne allows up to 16 characters for a gateway name, so the prefix must stay short, e.g. tfagent."
+  description = "Prefix of the multi-path gateway name created by this case to be queried back through tencentcloud_teo_multi_path_gateways_1215. A unique 10-digit timestamp suffix (MMDDhhmmss) is appended automatically; EdgeOne limits a gateway name to 16 characters, so the prefix must be 1-6 characters, e.g. tfagent."
   type        = string
 
   validation {
-    condition     = can(regex("^[A-Za-z0-9][A-Za-z0-9-]{0,7}$", var.gateway_name_prefix))
-    error_message = "gateway_name_prefix must be 1-8 characters of letters, digits or '-' (a unique suffix of up to 7 characters is appended, the cloud gateway name is limited to 16 characters)."
+    condition     = can(regex("^[A-Za-z0-9][A-Za-z0-9-]{0,5}$", var.gateway_name_prefix))
+    error_message = "gateway_name_prefix must be 1-6 characters of letters, digits or '-' (a 10-digit timestamp suffix is appended, the cloud gateway name is limited to 16 characters)."
   }
 }
