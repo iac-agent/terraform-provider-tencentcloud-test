@@ -15,6 +15,17 @@ run "apply_create_analysis_space" {
     error_message = "analysis space id should be a non-empty cloud id, got: ${tencentcloud_databuddy_analysis_space.example.id}"
   }
 
+  # --- the cloud-returned AnalysisSpaceId is exposed as analysis_space_id ---
+  assert {
+    condition     = tencentcloud_databuddy_analysis_space.example.analysis_space_id != null && tencentcloud_databuddy_analysis_space.example.analysis_space_id != ""
+    error_message = "analysis_space_id should be a non-empty cloud id, got: ${tencentcloud_databuddy_analysis_space.example.analysis_space_id}"
+  }
+
+  assert {
+    condition     = tencentcloud_databuddy_analysis_space.example.id == "${var.workspace_id}#${tencentcloud_databuddy_analysis_space.example.analysis_space_id}"
+    error_message = "id should be the composite workspace_id#analysis_space_id, got: ${tencentcloud_databuddy_analysis_space.example.id}"
+  }
+
   # --- required fields read back consistent with the configuration ---
   assert {
     condition     = tencentcloud_databuddy_analysis_space.example.workspace_id == var.workspace_id
