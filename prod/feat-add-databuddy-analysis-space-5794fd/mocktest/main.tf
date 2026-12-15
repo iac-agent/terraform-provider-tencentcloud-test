@@ -4,39 +4,48 @@ provider "tencentcloud" {
   secret_key = var.secret_key
 }
 
-# Resource A ("full"): every optional attribute of
-# tencentcloud_databuddy_analysis_space is configured, covering the nested
-# `resources` list (all five sub-attributes). Used by the schema-level plan
-# runs: if the provider schema rejects any attribute name or type, the plan
-# fails.
+# Full analysis space: every Optional argument covered by
+# CreateAnalysisSpace / UpdateAnalysisSpace, including a two-item bound
+# resources list exercising the nested attributes. Mock tests never call the
+# real cloud API.
 resource "tencentcloud_databuddy_analysis_space" "full" {
-  workspace_id        = "ws-mock-1001"
-  name                = "tf-mock-full-space"
-  description         = "mock test analysis space"
-  resources = [{
-    resource_type  = "TABLE"
-    resource_id    = "catalog_m.schema_d.table_t"
-    connection_id  = "conn-mock-1"
-    is_external    = false
-    catalog_source = "METALAKE"
-  }]
-  example_questions    = ["q1", "q2"]
-  space_type           = 1
-  compute_resource_id  = "cr-mock-2002"
+  workspace_id = "ws-mock-0001"
+  name         = "tf-mock-analysis-space"
+
+  description = "mock analysis space for agentflow mocktest"
+
+  resources = [
+    {
+      resource_type  = "TABLE"
+      resource_id    = "catalog_m.schema_m.table_m"
+      connection_id  = "conn-mock-0001"
+      is_external    = true
+      catalog_source = "METALAKE"
+    },
+    {
+      resource_type = "SEMANTIC_MODEL"
+      resource_id   = "sm-mock-0002"
+    },
+  ]
+
+  example_questions = [
+    "What is the sales trend this month?",
+    "List the top 10 customers by revenue.",
+  ]
+
+  space_type          = 1
+  compute_resource_id = "cr-mock-0001"
   cluster_type         = "SPARK"
-  homepage_image       = "https://example.com/banner.png"
-  welcome_message      = "welcome"
-  avatar               = "https://example.com/avatar.png"
-  show_sql             = 1
-  async_prepare        = false
+  homepage_image       = "https://cloudcache.tencent-cloud.com/qcloud/ui/static/We_Data/homepage.png"
+  welcome_message      = "Welcome to the mock analysis space"
+  avatar               = "https://cloudcache.tencent-cloud.com/qcloud/ui/static/We_Data/avatar.png"
+  async_prepare        = true
   report_style         = "TRACEABLE"
 }
 
-# Resource B ("minimal"): only the two Required attributes (workspace_id,
-# name). All Optional attributes are omitted; the plan run verifies the
-# provider accepts the minimal configuration, and the apply run mocks the
-# CreateAnalysisSpace id via override_resource.
+# Minimal analysis space: only the required create arguments
+# (workspace_id + name); every other attribute stays unset.
 resource "tencentcloud_databuddy_analysis_space" "minimal" {
-  workspace_id = "ws-mock-1001"
-  name        = "tf-mock-minimal-space"
+  workspace_id = "ws-mock-0002"
+  name         = "tf-mock-analysis-space-min"
 }
