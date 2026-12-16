@@ -123,6 +123,11 @@ output "by_domain_name_domains_count" {
   value       = length(local.by_name_domains)
 }
 
+output "by_domain_name_domain_names" {
+  description = "Domain names returned by the domain-name fuzzy filtered query."
+  value       = local.by_name_domain_names
+}
+
 output "by_origin_type_domain_names" {
   description = "Domain names returned by the origin-type filtered query."
   value       = [for d in local.by_origin_domains : d.domain_name]
