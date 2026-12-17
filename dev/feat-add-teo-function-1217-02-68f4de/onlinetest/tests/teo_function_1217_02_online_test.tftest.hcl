@@ -69,8 +69,8 @@ run "update_content_and_remark_online" {
   # through ModifyFunction in place, so the cloud function id must be the very
   # same one created by the previous run.
   assert {
-    condition     = tencentcloud_teo_function_1217_02.example-tfagentflow.id == run.create_function_online.id
-    error_message = "in-place update must keep the same id (no destroy/recreate), was ${run.create_function_online.id}, now ${tencentcloud_teo_function_1217_02.example-tfagentflow.id}"
+    condition     = tencentcloud_teo_function_1217_02.example-tfagentflow.id == run.create_function_online.resource_id
+    error_message = "in-place update must keep the same id (no destroy/recreate), was ${run.create_function_online.resource_id}, now ${tencentcloud_teo_function_1217_02.example-tfagentflow.id}"
   }
 
   assert {
@@ -98,8 +98,8 @@ run "no_drift_plan_after_update" {
   # unknown here, so the identity equality also proves the plan is an in-place
   # no-op (e.g. the API name suffix must not force a replacement).
   assert {
-    condition     = tencentcloud_teo_function_1217_02.example-tfagentflow.id == run.create_function_online.id
-    error_message = "post-update plan must not propose a replacement (id must stay ${run.create_function_online.id}, planned: ${tencentcloud_teo_function_1217_02.example-tfagentflow.id})"
+    condition     = tencentcloud_teo_function_1217_02.example-tfagentflow.id == run.create_function_online.resource_id
+    error_message = "post-update plan must not propose a replacement (id must stay ${run.create_function_online.resource_id}, planned: ${tencentcloud_teo_function_1217_02.example-tfagentflow.id})"
   }
 
   assert {
