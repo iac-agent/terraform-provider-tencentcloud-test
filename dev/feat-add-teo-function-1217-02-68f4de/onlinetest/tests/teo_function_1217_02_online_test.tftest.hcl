@@ -92,6 +92,12 @@ run "update_content_and_remark_online" {
 run "no_drift_plan_after_update" {
   command = plan
 
+  # terraform test does not inherit variables across run blocks: repeat the
+  # update switch so the plan is evaluated against the post-update config.
+  variables {
+    simulate_update = true
+  }
+
   # A refresh + plan right after the update must be a no-op: the state read
   # back from the real API has to match the configuration, otherwise the next
   # apply would propose changes again. A planned replacement would make the id
