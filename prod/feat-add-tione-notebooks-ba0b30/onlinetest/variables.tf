@@ -19,6 +19,7 @@ variable "secret_key" {
 }
 
 variable "notebook_status_filter" {
-  description = "Value of the `Status` filter of DescribeNotebooks used by the filtered query run; must be one of the documented notebook statuses: `Starting`, `Running`, `Stopped`, `Stopping`, `Failed`, `SubmitFailed` (e.g. `Running`)."
+  description = "Value of the `Status` filter of DescribeNotebooks used by the filtered query run; must be one of the documented notebook statuses: `Starting`, `Running`, `Stopped`, `Stopping`, `Failed`, `SubmitFailed`."
   type        = string
+  default     = "Running"
 }
