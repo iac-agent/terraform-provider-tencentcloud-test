@@ -1,11 +1,12 @@
 # Schema-plan tests for tencentcloud_cynosdb_cluster (new Optional argument
-# `auto_voucher` wired to CreateClusters.AutoVoucher, Int, default 0, immutable
-# after creation: Update rejects changes with "argument auto_voucher cannot be
+# `auto_voucher` wired to CreateClusters.AutoVoucher, Int, immutable after
+# creation: Update rejects changes with "argument auto_voucher cannot be
 # modified").
 #
 # Schema authority: Required arguments are available_zone / vpc_id /
 # subnet_id / db_type / db_version / cluster_name / password; the newly added
-# `auto_voucher` is Optional Int with Default 0.
+# `auto_voucher` is Optional Int with no schema Default (omitted => null in
+# plan; the API-side default 0 is applied by CreateClusters).
 #
 # This file intentionally has no override_resource blocks: plan runs exercise
 # the provider schema validation and defaults directly (no cloud API is called
@@ -13,7 +14,7 @@
 #
 # Coverage:
 #  1. plan with the full config (auto_voucher = 1) -> accepted, value preserved;
-#  2. plan with the minimal config (auto_voucher omitted) -> accepted, default 0.
+#  2. plan with the minimal config (auto_voucher omitted) -> accepted, null.
 #
 # Negative cases (neg_available_zone missing Required argument,
 # neg_auto_voucher_type wrong value type) are verified from the command line
@@ -43,8 +44,8 @@ run "minimal_config_plan" {
   command = plan
 
   assert {
-    condition     = tencentcloud_cynosdb_cluster.minimal.auto_voucher == 0
-    error_message = "auto_voucher should default to 0 when omitted (Optional Int, default 0)"
+    condition     = tencentcloud_cynosdb_cluster.minimal.auto_voucher == null
+    error_message = "omitted Optional auto_voucher (no schema Default) should plan as null"
   }
 
   assert {
@@ -53,7 +54,7 @@ run "minimal_config_plan" {
   }
 
   assert {
-    condition     = output.minimal_auto_voucher == 0
-    error_message = "output referencing the defaulted auto_voucher should resolve to 0 during plan"
+    condition     = output.minimal_auto_voucher == null
+    error_message = "output referencing the omitted auto_voucher should resolve to null during plan"
   }
 }
