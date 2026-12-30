@@ -8,7 +8,8 @@
 #   keyword     string Optional
 #   id          string Computed  (random token from fwHelper.BuildToken())
 #   list        list of objects Computed (uin int, related_type int,
-#               name string, add_time string)
+#               name string, add_time string, node_path set(string),
+#               node_path_ids set(int))
 #
 # Terraform's override_data cannot build a list-of-object value for a framework
 # ListNestedAttribute (it always yields a tuple and fails with "expected object
