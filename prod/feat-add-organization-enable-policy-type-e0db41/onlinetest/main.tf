@@ -13,6 +13,8 @@ provider "tencentcloud" {
 #   organization_id  int     Required, RequiresReplace (OrganizationId)
 #   policy_type      string  Required, RequiresReplace (PolicyType)
 #   id               string  Computed (<organization_id>#<policy_type>)
+#   status           int     Computed (DescribePolicyConfig Status: 1=enabled)
+#   type             string  Computed (DescribePolicyConfig Type)
 # Write path: Create/Update both call EnablePolicyType and then read back via
 # DescribePolicyConfig. Read refreshes via DescribePolicyConfig and drops the
 # resource from state when Status != 1. Delete is a no-op (only removes from
@@ -61,4 +63,14 @@ output "organization_id" {
 output "policy_type" {
   description = "Configured policy_type locator."
   value       = tencentcloud_organization_enable_policy_type.this.policy_type
+}
+
+output "status" {
+  description = "Cloud-reported DescribePolicyConfig Status (1 = enabled)."
+  value       = tencentcloud_organization_enable_policy_type.this.status
+}
+
+output "type" {
+  description = "Cloud-reported DescribePolicyConfig policy Type name."
+  value       = tencentcloud_organization_enable_policy_type.this.type
 }
