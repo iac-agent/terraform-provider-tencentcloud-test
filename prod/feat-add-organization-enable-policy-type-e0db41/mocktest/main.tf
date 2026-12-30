@@ -14,6 +14,9 @@ provider "tencentcloud" {
 #   policy_type      string  Required, RequiresReplace (PolicyType:
 #                            SERVICE_CONTROL_POLICY | TAG_POLICY)
 #   id               string  Computed (<organization_id>#<policy_type>)
+#   status           int     Computed (DescribePolicyConfig Status: 0|1)
+#   type             string  Computed (DescribePolicyConfig Type:
+#                            SERVICE_CONTROL_POLICY | TAG_POLICY)
 # Mock tests never reach the real cloud API.
 # ==============================================================================
 
